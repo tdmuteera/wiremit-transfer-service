@@ -4,12 +4,13 @@ from __future__ import annotations  # postpone annotation evaluation
 
 from collections import defaultdict  # group seeded rows in Python for expected totals
 from datetime import UTC, datetime  # compare ages and month bounds
-from decimal import ROUND_HALF_UP, Decimal  # exact money comparisons with half-up cents
+from decimal import Decimal  # exact money comparisons
 from zoneinfo import ZoneInfo  # Africa/Harare calendar month for query (b)
 
 import psycopg  # database driver
 import pytest  # markers
 
+from app.domain.fees import calculate_fee  # Python fee must match seeded SQL fees
 from tests.conftest import load_named_queries  # split queries.sql by -- name: markers
 
 HARARE = ZoneInfo("Africa/Harare")  # timezone used for "this month" in the brief assumptions
@@ -37,19 +38,15 @@ def test_seed_meets_brief_minimums(seeded_db: psycopg.Connection) -> None:
 
 @pytest.mark.sql
 def test_seeded_fees_and_totals_match_sql_rule(seeded_db: psycopg.Connection) -> None:
-    """Every seeded fee equals GREATEST(2.00, ROUND(amount * 0.03, 2)) and total = amount + fee."""
+    """Every seeded fee equals calculate_fee(amount) and total = amount + fee."""
 
     with seeded_db.cursor() as cur:
         cur.execute("SELECT amount, fee, total FROM transfers")
         rows = cur.fetchall()
 
     for amount, fee, total in rows:
-        expected_fee = max(
-            Decimal("2.00"),
-            (amount * Decimal("0.03")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        )
-        # PostgreSQL ROUND on numeric matches ROUND_HALF_UP for these positive amounts.
-        assert fee == expected_fee  # seed fee formula matches
+        expected_fee = calculate_fee(amount)  # SQL seed rounding must agree with Python
+        assert fee == expected_fee  # seed fee formula matches domain fee
         assert total == amount + fee  # total invariant holds
 
 
