@@ -191,6 +191,7 @@ def test_duplicate_idempotency_key_rejected_but_nulls_allowed(db_conn: psycopg.C
         total=Decimal("103.00"),
         idempotency_key="abc-1",
     )
+    db_conn.commit()  # keep customer, recipient and first transfer after the conflict attempt
     with pytest.raises(errors.UniqueViolation) as exc_info:
         _insert_transfer(
             db_conn,
@@ -202,7 +203,7 @@ def test_duplicate_idempotency_key_rejected_but_nulls_allowed(db_conn: psycopg.C
             idempotency_key="abc-1",  # same key for same customer
         )
     assert exc_info.value.diag.constraint_name == "transfers_customer_id_idempotency_key_key"
-    db_conn.rollback()  # clear the failed insert so we can continue on this connection
+    db_conn.rollback()  # clear only the failed duplicate insert
     # Two transfers with NULL keys must both succeed (NULL does not equal NULL in UNIQUE).
     _insert_transfer(
         db_conn,
