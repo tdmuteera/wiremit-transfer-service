@@ -1,4 +1,4 @@
-# Run lint, types and tests on every push and pull request.
+# Run lint, types, tests and a Docker Compose smoke stack on every push and pull request.
 name: CI
 
 # Cancel an older run on the same branch when a newer push arrives.
@@ -91,3 +91,50 @@ jobs:
         with:
           name: coverage-xml
           path: coverage.xml
+
+  docker:
+    # Prove one-command Compose start, smoke the API, run queries and containerised tests.
+    needs: [quality, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Start API and database with Compose
+        # Uses compose defaults only (no .env required); init scripts load schema + seed.
+        run: docker compose up -d --build --wait
+
+      - name: Smoke health endpoint
+        run: |
+          body=$(curl --fail --silent http://localhost:8000/health)
+          test "$body" = '{"status":"ok"}'
+
+      - name: Smoke create transfer (customer 1 / recipient 1 from seed)
+        # Seed guarantees customer 1 owns recipients 1 and 2.
+        run: |
+          body=$(curl --fail --silent -X POST http://localhost:8000/transfers \
+            -H 'Content-Type: application/json' \
+            -d '{"customerId":1,"recipientId":1,"amount":"100.00"}')
+          echo "$body" | grep '"fee":"3.00"'
+
+      - name: Smoke invalid amount returns 400
+        run: |
+          code=$(curl --silent -o /tmp/bad.json -w '%{http_code}' -X POST http://localhost:8000/transfers \
+            -H 'Content-Type: application/json' \
+            -d '{"customerId":1,"recipientId":1,"amount":"5.00"}')
+          test "$code" = "400"
+
+      - name: Run analytical queries.sql
+        run: docker compose exec -T db psql -U wiremit -d wiremit -v ON_ERROR_STOP=1 -f /sql/queries.sql
+
+      - name: Run containerised tests
+        run: docker compose --profile test run --rm tests
+
+      - name: Show compose logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Tear down stack and volume
+        if: always()
+        run: docker compose down -v
