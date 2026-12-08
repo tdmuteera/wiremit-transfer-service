@@ -1,0 +1,7 @@
+# Architecture Decision Records
+
+An ADR is a short note that records a technical choice, the options we considered, and the consequences. Reviewers can read these instead of reverse-engineering intent from the code alone.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-python-fastapi-and-plain-psycopg.md) | Python, FastAPI and plain psycopg | Accepted |
