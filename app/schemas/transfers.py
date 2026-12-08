@@ -2,7 +2,7 @@
 
 from __future__ import annotations  # postpone annotation evaluation
 
-from datetime import datetime  # created_at / updated_at
+from datetime import UTC, datetime  # created_at / updated_at normalised to UTC
 from decimal import Decimal  # money fields
 from typing import Annotated, Any, Literal  # Annotated validators and literals
 
@@ -73,9 +73,8 @@ class TransferResponse(ApiModel):
     def serialize_datetime(self, value: datetime) -> str:
         """Timestamps are ISO 8601 UTC with a Z suffix."""
 
-        if value.tzinfo is None:
-            return value.isoformat() + "Z"
-        return value.isoformat().replace("+00:00", "Z")
+        aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+        return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 class TransferListResponse(ApiModel):

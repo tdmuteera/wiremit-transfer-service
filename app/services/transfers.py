@@ -34,10 +34,11 @@ _IDEMPOTENCY_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 def validate_idempotency_key(raw: str | None) -> str | None:
     """Return a cleaned key, None when absent, or raise ValidationFailedError."""
 
-    if raw is None or raw.strip() == "":
-        return None  # header is optional
+    if raw is None:
+        return None  # header omitted entirely is optional
     key = raw.strip()
-    if not _IDEMPOTENCY_KEY_RE.fullmatch(key):
+    if key == "" or not _IDEMPOTENCY_KEY_RE.fullmatch(key):
+        # Empty or illegal values are invalid input (brief/contract: 400).
         raise ValidationFailedError(
             "Idempotency-Key must be 1 to 100 characters: letters, digits, _ or -",
             details=[{"field": "Idempotency-Key", "issue": "invalid format"}],
