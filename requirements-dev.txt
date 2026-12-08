@@ -1,0 +1,7 @@
+-r requirements.txt  # pull in the same runtime pins so tests exercise the real dependency set
+pytest==9.2.0  # test runner for unit, API and SQL tests
+pytest-cov==7.1.0  # coverage plugin so CI can enforce a minimum coverage gate later
+httpx==0.29.0  # HTTP client used by FastAPI's TestClient for endpoint tests
+hypothesis==6.170.33  # property-based testing for fee invariants across many random amounts
+ruff==0.17.6  # fast linter and formatter kept consistent between local runs and CI
+mypy==2.4.1  # static type checker run in strict mode against the app package

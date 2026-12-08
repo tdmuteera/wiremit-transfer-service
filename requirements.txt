@@ -1,0 +1,5 @@
+fastapi==0.165.2  # typed HTTP framework with automatic OpenAPI docs at /docs
+uvicorn[standard]==0.56.0  # ASGI server that runs the FastAPI app in development and Docker
+psycopg[binary]==3.3.10  # PostgreSQL driver with bundled libpq so Windows hosts need no extra install
+psycopg-pool==3.3.4  # connection pool used by the app so each request borrows a live connection
+pydantic==2.14.4  # request and response models with strict validation (pulled by FastAPI; pinned for clarity)
