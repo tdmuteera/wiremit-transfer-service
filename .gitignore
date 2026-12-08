@@ -1,0 +1,47 @@
+# Ignore compiled Python bytecode directories created next to source files.
+__pycache__/
+
+# Ignore individual compiled bytecode files wherever they appear.
+*.pyc
+
+# Ignore the local virtual environment so it is never committed.
+.venv/
+
+# Ignore pytest's cache of collected tests and failure state.
+.pytest_cache/
+
+# Ignore mypy's incremental type-check cache.
+.mypy_cache/
+
+# Ignore ruff's local cache of lint results.
+.ruff_cache/
+
+# Ignore the coverage data file written by pytest-cov.
+.coverage
+
+# Ignore the Cobertura/XML coverage report produced for CI artifacts.
+coverage.xml
+
+# Ignore the HTML coverage report folder opened in a browser locally.
+htmlcov/
+
+# Ignore VS Code editor settings that are machine-specific.
+.vscode/
+
+# Ignore JetBrains IDE project folders.
+.idea/
+
+# Ignore Windows thumbnail cache files that Explorer creates.
+Thumbs.db
+
+# Ignore macOS Finder folder metadata files.
+.DS_Store
+
+# Ignore the real environment file that may hold local secrets.
+.env
+
+# Ignore any other env variants that might hold secrets (staging, local overrides).
+.env.*
+
+# Keep the documented example env file so reviewers know which variables to set.
+!.env.example

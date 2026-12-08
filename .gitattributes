@@ -1,0 +1,11 @@
+# Normalize text files to LF so SQL, YAML and Dockerfiles behave the same on Windows and in Linux containers.
+* text=auto eol=lf
+
+# Treat common image formats as binary so Git never tries to convert their bytes.
+*.png binary
+
+# Treat JPEG images as binary to avoid corruption from line-ending conversion.
+*.jpg binary
+
+# Treat PDF documents as binary; they are never text for diffing purposes.
+*.pdf binary
