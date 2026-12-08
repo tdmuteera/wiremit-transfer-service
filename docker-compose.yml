@@ -1,0 +1,38 @@
+# Compose project name keeps containers and volumes grouped as "wiremit".
+name: wiremit
+
+services:
+  # PostgreSQL 16 holds schema, seed data and serves the API in later phases.
+  db:
+    # Official slim image; Alpine keeps the download small for a take-home.
+    image: postgres:16-alpine
+    # Defaults in ${VAR:-default} are local-only placeholders so `docker compose up` works without a .env file.
+    environment:
+      # Database created on first boot of an empty data volume.
+      POSTGRES_DB: ${DB_NAME:-wiremit}
+      # Role the API and tests will connect as.
+      POSTGRES_USER: ${DB_USER:-wiremit}
+      # Throwaway local password; never a real credential.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_dev_only_change_me}
+    ports:
+      # Publish on 5433 by default so a host PostgreSQL on 5432 is not disturbed.
+      - "${DB_HOST_PORT:-5433}:5432"
+    volumes:
+      # Persist database files across container restarts (but not across `down -v`).
+      - pgdata:/var/lib/postgresql/data
+      # Init scripts run only on an empty data volume: schema first.
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      # Then seed sample customers, recipients and transfers.
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      # Mount the whole db folder so queries.sql can be run with psql -f /sql/queries.sql.
+      - ./db:/sql:ro
+    healthcheck:
+      # Wait until Postgres accepts connections before dependents start.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  # Named volume for Postgres data; delete with `docker compose down -v` to re-run init scripts.
+  pgdata:
