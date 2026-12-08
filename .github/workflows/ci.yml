@@ -1,0 +1,81 @@
+# Run lint, types and tests on every push and pull request.
+name: CI
+
+# Cancel an older run on the same branch when a newer push arrives.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: this workflow only needs to read the repository contents.
+permissions:
+  contents: read
+
+on:
+  # Every push to any branch.
+  push:
+  # Every pull request into any branch.
+  pull_request:
+
+jobs:
+  test:
+    # Disposable Ubuntu runner provided by GitHub Actions.
+    runs-on: ubuntu-latest
+    # Fail the job if it hangs longer than 15 minutes.
+    timeout-minutes: 15
+    services:
+      # PostgreSQL 16 service container for SQL and (later) API tests.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # Disposable database name used only inside CI.
+          POSTGRES_DB: wiremit
+          # Disposable role used only inside CI.
+          POSTGRES_USER: wiremit
+          # Throwaway password for a disposable CI container, never a real secret.
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          # Publish Postgres on the runner's localhost:5432.
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wiremit -d wiremit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      # Check out the repository at the commit that triggered the run.
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Install Python 3.12 and enable pip caching between runs.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Install runtime and development dependencies from the pinned lock-style files.
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Fail the job if ruff finds lint problems.
+      - name: Ruff check
+        run: ruff check .
+
+      # Fail the job if formatting drifts from ruff format.
+      - name: Ruff format check
+        run: ruff format --check .
+
+      # Strict type-check of the app package.
+      - name: Mypy
+        run: mypy
+
+      # Run the full test suite against the Postgres service container.
+      - name: Pytest
+        env:
+          DB_HOST: localhost
+          DB_PORT: "5432"
+          DB_USER: wiremit
+          DB_PASSWORD: ci_only_password
+          DB_NAME: wiremit
+          TEST_DB_NAME: wiremit_test
+        run: pytest
