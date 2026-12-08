@@ -2,7 +2,7 @@
 name: wiremit
 
 services:
-  # PostgreSQL 16 holds schema, seed data and serves the API in later phases.
+  # PostgreSQL 16 holds schema, seed data and serves the API.
   db:
     # Official slim image; Alpine keeps the download small for a take-home.
     image: postgres:16-alpine
@@ -32,6 +32,65 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # FastAPI application container (runtime stage of the multi-stage Dockerfile).
+  api:
+    # Build only the runtime stage so the image stays small.
+    build:
+      context: .
+      target: runtime
+    # Local tag used by `docker image ls` and smoke checks.
+    image: wiremit-transfer-service:local
+    # Do NOT use env_file: .env here: host-oriented DB_HOST=localhost would break container DNS.
+    environment:
+      # Inside Compose, the database hostname is the service name "db".
+      DB_HOST: db
+      # Containers talk to Postgres on the internal 5432, not the published 5433.
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-wiremit}
+      DB_USER: ${DB_USER:-wiremit}
+      DB_PASSWORD: ${DB_PASSWORD:-local_dev_only_change_me}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      # Publish the API on host port 8000 by default.
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        # Wait until Postgres is accepting connections.
+        condition: service_healthy
+    # Restart unless the container was stopped on purpose.
+    restart: unless-stopped
+    healthcheck:
+      # Same Python urllib probe as the Dockerfile HEALTHCHECK.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  # Optional test runner: `docker compose --profile test run --rm tests`.
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-wiremit}
+      DB_USER: ${DB_USER:-wiremit}
+      DB_PASSWORD: ${DB_PASSWORD:-local_dev_only_change_me}
+      TEST_DB_NAME: wiremit_test
+      LOG_LEVEL: WARNING
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   # Named volume for Postgres data; delete with `docker compose down -v` to re-run init scripts.

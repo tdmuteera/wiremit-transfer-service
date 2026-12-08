@@ -1,0 +1,34 @@
+# Keep the build context small and secret-free.
+
+# Do not send the Git history into the image build context.
+.git
+
+# Do not send the local virtualenv into the build context.
+.venv
+
+# Ignore compiled bytecode directories.
+__pycache__
+
+# Ignore individual bytecode files.
+*.pyc
+
+# Ignore local tooling caches.
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+
+# Never send real environment files (secrets) into the build context.
+.env
+.env.*
+
+# Ignore coverage artefacts.
+htmlcov
+coverage.xml
+.coverage
+
+# Docs are not needed inside the runtime or test image.
+docs
+
+# CI config is not needed inside the image.
+.github
