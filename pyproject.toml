@@ -9,6 +9,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S"]  # style, bugs, imports, pyupgra
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106"]  # allow assert and placeholder test secrets in tests only
+"app/repositories/*" = ["S608"]  # SQL strings are constants with %s placeholders, not user concatenation
 
 [tool.mypy]
 python_version = "3.12"  # type-check against the same language version as runtime

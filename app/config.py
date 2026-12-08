@@ -17,10 +17,17 @@ class Settings:
     db_password: str = field(repr=False)  # secret kept out of repr/logs
     test_db_name: str  # separate database reserved for pytest
     log_level: str  # logging verbosity (INFO by default)
+    db_connect_timeout_seconds: int  # short connect timeout so health fails fast
+    db_pool_min_size: int  # minimum pooled connections kept warm
+    db_pool_max_size: int  # maximum concurrent pooled connections
 
     @classmethod
     def from_env(cls) -> Settings:
-        """Build Settings from environment variables, falling back to .env.example defaults."""
+        """Build Settings from environment variables, falling back to .env.example defaults.
+
+        Settings reads real environment variables only and does not parse .env files.
+        Docker Compose injects container env; local runs use process env or these defaults.
+        """
 
         return cls(
             db_host=os.environ.get("DB_HOST", "localhost"),  # host apps talk to published port 5433
@@ -33,10 +40,20 @@ class Settings:
             ),
             test_db_name=os.environ.get("TEST_DB_NAME", "wiremit_test"),  # must end with _test
             log_level=os.environ.get("LOG_LEVEL", "INFO"),  # default informational logs
+            db_connect_timeout_seconds=int(os.environ.get("DB_CONNECT_TIMEOUT_SECONDS", "2")),
+            db_pool_min_size=int(os.environ.get("DB_POOL_MIN_SIZE", "1")),
+            db_pool_max_size=int(os.environ.get("DB_POOL_MAX_SIZE", "5")),
         )
 
     def conninfo(self, dbname: str | None = None) -> str:
         """Return a psycopg connection string; never log the result (it contains the password)."""
 
         name = dbname if dbname is not None else self.db_name  # allow pointing at the test database
-        return f"host={self.db_host} port={self.db_port} dbname={name} user={self.db_user} password={self.db_password}"
+        return (
+            f"host={self.db_host} "
+            f"port={self.db_port} "
+            f"dbname={name} "
+            f"user={self.db_user} "
+            f"password={self.db_password} "
+            f"connect_timeout={self.db_connect_timeout_seconds}"
+        )
