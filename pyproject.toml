@@ -19,7 +19,7 @@ files = ["app"]  # only the application package is type-checked for now
 [tool.pytest.ini_options]
 testpaths = ["tests"]  # discover tests under the tests/ tree
 pythonpath = ["."]  # import app.* without installing the project as a package
-addopts = "-ra"  # show a short summary of skipped and failed tests
+addopts = "-ra --strict-markers"  # fail on unknown markers; show skip/fail summary
 markers = [
     "unit: pure domain and helper tests with no database",  # fee and money tests
     "api: HTTP endpoint tests against a real PostgreSQL test database",  # Task 3 coverage
@@ -33,3 +33,8 @@ branch = true  # count branch outcomes so if/else paths are not silently unteste
 [tool.coverage.report]
 show_missing = true  # list uncovered lines so gaps are easy to fix
 skip_covered = false  # keep fully covered files visible in the report
+fail_under = 90  # Phase 4 quality gate: refuse merges below 90%
+exclude_also = [
+    "if TYPE_CHECKING:",  # import-time only branches
+    "raise NotImplementedError",  # genuinely unreachable stubs
+]
